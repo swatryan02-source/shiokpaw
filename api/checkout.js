@@ -85,16 +85,31 @@ export default async function handler(req, res) {
 
     const origin = `https://${req.headers.host}`;
     const shipAmount = subtotal >= SHIP.freeFrom ? 0 : SHIP.fee;
+    // shipping_options is payment-mode only. For repeat (subscription) orders,
+    // delivery rides as a recurring line item charged each cycle, matching
+    // the per-delivery shipping promise (S$5, free at S$60+).
+    const shipParams = every
+      ? [
+          [`line_items[${lines.length}][price_data][currency]`, 'sgd'],
+          [`line_items[${lines.length}][price_data][unit_amount]`, String(shipAmount)],
+          [`line_items[${lines.length}][price_data][product_data][name]`, shipAmount === 0 ? 'Free delivery' : 'Delivery'],
+          [`line_items[${lines.length}][price_data][recurring][interval]`, 'week'],
+          [`line_items[${lines.length}][price_data][recurring][interval_count]`, String(every)],
+          [`line_items[${lines.length}][quantity]`, '1'],
+        ]
+      : [
+          ['shipping_options[0][shipping_rate_data][type]', 'fixed_amount'],
+          ['shipping_options[0][shipping_rate_data][fixed_amount][amount]', String(shipAmount)],
+          ['shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'sgd'],
+          ['shipping_options[0][shipping_rate_data][display_name]', shipAmount === 0 ? 'Free delivery' : 'Delivery'],
+        ];
     const params = [
       ['mode', every ? 'subscription' : 'payment'],
       ['success_url', `${origin}/#thanks`],
       ['cancel_url', `${origin}/#treats`],
       ['shipping_address_collection[allowed_countries][0]', 'SG'],
       ['phone_number_collection[enabled]', 'true'],
-      ['shipping_options[0][shipping_rate_data][type]', 'fixed_amount'],
-      ['shipping_options[0][shipping_rate_data][fixed_amount][amount]', String(shipAmount)],
-      ['shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'sgd'],
-      ['shipping_options[0][shipping_rate_data][display_name]', shipAmount === 0 ? 'Free delivery' : 'Delivery'],
+      ...shipParams,
       ['metadata[source]', 'shiokpaw-site'],
       ['metadata[every_weeks]', String(every)],
       ...lineItems,
