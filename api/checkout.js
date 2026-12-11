@@ -11,10 +11,10 @@
 // mismatched Stripe price fails loudly instead of charging wrong.
 
 const TREATS = {
-  chicken: { name: 'Chicken Jerky', price: { S: 1290, M: 2790, L: 4290 } },
-  salmon: { name: 'Salmon Jerky', price: { S: 1990, M: 4490, L: 6990 } },
-  beef: { name: 'Beef Jerky', price: { S: 1590, M: 3490, L: 5490 } },
-  trio: { name: 'Taster trio', price: { S: 4490 } },
+  chicken: { name: 'Chicken Jerky', price: { S: 990, M: 1340, L: 1490 } },
+  salmon: { name: 'Salmon Jerky', price: { S: 1790, M: 2690, L: 2990 } },
+  beef: { name: 'Beef Jerky', price: { S: 1290, M: 1790, L: 1990 } },
+  trio: { name: 'Taster trio', price: { S: 3690 } },
 };
 const SHIP = { fee: 500, freeFrom: 6000 }; // SGD cents
 const REPEAT_OFF = 10; // percent
