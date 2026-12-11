@@ -47,7 +47,7 @@ async function stripe(path, params, key) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY_Shiokpaw;
   if (!key) return res.status(503).json({ error: 'Checkout is not configured yet' });
 
   const { items, every: everyRaw } = req.body || {};
