@@ -21,7 +21,7 @@ const BAG = '60g bag';
 const TIERS = [
   { min: 1, off: 0 },
   { min: 3, off: 10 },
-  { min: 6, off: 15 },
+  { min: 6, off: 15 }, // the 15% starting point: keep the same as in index.html
 ]; // % off every bag, by bags in the order (any flavours)
 const SHIP = { fee: 500, freeFrom: 6000 }; // SGD cents, checked after discounts
 const REPEAT_OFF = 10; // percent; repeat orders get this or the bag discount, whichever is bigger
