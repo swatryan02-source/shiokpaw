@@ -16,6 +16,7 @@ const TREATS = {
   beef: { name: 'Beef Jerky', price: { S: 1290, M: 1790, L: 1990 } },
   trio: { name: 'Taster trio', price: { S: 3690 } },
 };
+const SIZES = { S: 'Small, 60g', M: 'Medium, 80g', L: 'Large, 100g' };
 const SHIP = { fee: 500, freeFrom: 6000 }; // SGD cents
 const REPEAT_OFF = 10; // percent
 const MAX_QTY = 20;
@@ -29,6 +30,12 @@ function unitCents(id, size, every) {
 
 function lookupKey(id, size, every) {
   return `${id}_${size.toLowerCase()}${every ? `_r${every}` : ''}`;
+}
+
+// Plain packing line, e.g. "2 x Chicken Jerky (Small, 60g)".
+function packLine(id, size, qty) {
+  const label = id === 'trio' ? 'Small 60g each: chicken, salmon, beef' : SIZES[size];
+  return `${qty} x ${TREATS[id].name} (${label})`;
 }
 
 async function stripe(path, params, key) {
@@ -65,7 +72,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'One item in your cart is not available. Please refresh and try again.' });
     }
     subtotal += unit * qty;
-    lines.push({ key: lookupKey(it.id, it.size, every), unit, qty });
+    lines.push({ key: lookupKey(it.id, it.size, every), unit, qty, pack: packLine(it.id, it.size, qty) });
   }
 
   try {
@@ -103,6 +110,10 @@ export default async function handler(req, res) {
           ['shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'sgd'],
           ['shipping_options[0][shipping_rate_data][display_name]', shipAmount === 0 ? 'Free delivery' : 'Delivery'],
         ];
+    // Stripe shows one name for every size, so spell out the sizes for the
+    // buyer (next to the pay button) and for packing (on the order record).
+    const order = lines.map((l) => l.pack).join('; ').slice(0, 490);
+    const record = every ? 'subscription_data' : 'payment_intent_data';
     const params = [
       ['mode', every ? 'subscription' : 'payment'],
       ['success_url', `${origin}/#thanks`],
@@ -112,6 +123,10 @@ export default async function handler(req, res) {
       ...shipParams,
       ['metadata[source]', 'shiokpaw-site'],
       ['metadata[every_weeks]', String(every)],
+      ['metadata[order]', order],
+      [`${record}[description]`, order],
+      [`${record}[metadata][order]`, order],
+      ['custom_text[submit][message]', `Your order: ${order}`],
       ...lineItems,
     ];
     const session = await stripe('checkout/sessions', params, key);
